@@ -525,6 +525,123 @@ dialog.service-clear-dialog::backdrop {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
+.clear-form-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 20px;
+  animation: clear-form-overlay-in 180ms ease-out both;
+}
+.clear-form-modal {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  margin: auto;
+  border-radius: var(--radius-panel);
+  padding: 24px;
+  animation: clear-form-modal-in 220ms var(--ease-cinematic) both;
+}
+[data-theme="dark"] .clear-form-overlay {
+  background: rgb(2 8 16 / 0.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+[data-theme="dark"] .clear-form-modal {
+  border: 1px solid #b89450;
+  background: #111c30;
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 28px 72px -28px rgb(0 0 0 / 0.9);
+}
+[data-theme="dark"] .clear-form-modal h3 {
+  color: #ffffff;
+}
+[data-theme="dark"] .clear-form-modal p {
+  color: #d1d5db;
+}
+[data-theme="dark"] .clear-form-modal button:first-of-type {
+  border-color: rgb(255 255 255 / 0.28);
+  background: rgb(255 255 255 / 0.04);
+  color: #ffffff;
+}
+[data-theme="dark"] .clear-form-modal button:first-of-type:hover {
+  border-color: #b89450;
+}
+[data-theme="dark"] .clear-form-modal button:last-of-type {
+  border-color: #b89450;
+  background: #8b6b46;
+  color: #ffffff;
+}
+[data-theme="dark"] .clear-form-modal button:last-of-type:hover {
+  background: #9c7951;
+}
+:root:not([data-theme="dark"]) .clear-form-overlay {
+  background: rgb(17 24 39 / 0.32);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+:root:not([data-theme="dark"]) .clear-form-modal {
+  border: 1px solid #d6c18a;
+  background: #ffffff;
+  color: #111827;
+  box-shadow:
+    0 24px 70px -24px rgb(15 23 42 / 0.35),
+    0 2px 6px rgb(15 23 42 / 0.08);
+}
+:root:not([data-theme="dark"]) .clear-form-modal h3 {
+  color: #111827;
+}
+:root:not([data-theme="dark"]) .clear-form-modal p {
+  color: #374151;
+}
+:root:not([data-theme="dark"]) .clear-form-modal button:first-of-type {
+  border-color: #cbd5e1;
+  background: #ffffff;
+  color: #1f2937;
+}
+:root:not([data-theme="dark"]) .clear-form-modal button:first-of-type:hover {
+  border-color: #b89450;
+  background: #f8fafc;
+}
+:root:not([data-theme="dark"]) .clear-form-modal button:last-of-type {
+  border-color: #e9c9c9;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+:root:not([data-theme="dark"]) .clear-form-modal button:last-of-type:hover {
+  border-color: #d7aaaa;
+  background: #fee2e2;
+}
+@keyframes clear-form-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes clear-form-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+html:has(.clear-form-overlay) {
+  overflow: hidden;
+}
 dialog.service-details-modal[open]::backdrop {
   background: rgb(2 8 16 / 0.76);
   -webkit-backdrop-filter: blur(8px);
@@ -532,8 +649,11 @@ dialog.service-details-modal[open]::backdrop {
 }
 @media (prefers-reduced-motion: reduce) {
   dialog.modal,
-  dialog.modal::backdrop {
+  dialog.modal::backdrop,
+  .clear-form-overlay,
+  .clear-form-modal {
     transition: none;
+    animation: none;
   }
 }
 dialog.modal::backdrop {

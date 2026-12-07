@@ -36,6 +36,7 @@ phases build within.
 - `BookingStatus` can only reach `confirmed` from `payment_verified`.
 - Government services are marked `assistanceOnly`, and the UI shows the assistance note.
 - Enquiry forms hand off through WhatsApp or encoded default-mail/Gmail compose links. No server email service is configured, so the UI reports that an enquiry is ready, not sent.
+- A successful hand-off only opens an external app; it does not prove a message was sent. Service drafts remain saved until the visitor confirms sending or explicitly clears that service's form.
 
 ## Intro timing
 

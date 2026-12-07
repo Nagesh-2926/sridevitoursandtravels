@@ -7,6 +7,7 @@ import type { ServiceId } from "@/config/services";
 import { site } from "@/config/site";
 import { buildEmailComposeLinks } from "@/features/enquiries/email";
 import { format } from "@/i18n/format";
+import { DraftSubmissionConfirmation } from "./DraftSubmissionConfirmation";
 import {
   buildEnquiryMessage,
   formFields,
@@ -89,16 +90,9 @@ export function ServiceEnquiryForm({
     const emailLinks = buildEmailComposeLinks(message);
     submissionStartedRef.current = true;
     const whatsappOpened = openWhatsApp(url);
-    if (!whatsappOpened) {
-      submissionStartedRef.current = false;
-    } else {
-      setIsSubmitting(true);
-    }
+    if (whatsappOpened) setIsSubmitting(true);
     // Pop-up blockers can stop window.open silently, so always offer a link.
     setReadyUrls({ whatsapp: url, ...emailLinks });
-    if (whatsappOpened) {
-      if (reset()) setSubmissionCleared(true);
-    }
   }
 
   function handleChange(name: string, value: string) {
@@ -118,6 +112,18 @@ export function ServiceEnquiryForm({
       setReadyUrls(null);
       setClearNotice(copy.enquiry.draft.cleared);
       setSubmissionCleared(false);
+      submissionStartedRef.current = false;
+      setIsSubmitting(false);
+    } else {
+      setClearNotice(copy.enquiry.draft.storageError);
+    }
+  }
+
+  function confirmSubmission() {
+    if (reset()) {
+      setErrors({});
+      setClearNotice(null);
+      setSubmissionCleared(true);
       submissionStartedRef.current = false;
       setIsSubmitting(false);
     } else {
@@ -192,7 +198,7 @@ export function ServiceEnquiryForm({
         <Button
           type="submit"
           size="lg"
-          disabled={!ready || isSubmitting}
+          disabled={!ready || isSubmitting || readyUrls !== null}
           className="w-full sm:w-auto sm:self-start"
           icon={<MessageCircle aria-hidden="true" className="size-4" strokeWidth={1.5} />}
         >
@@ -204,7 +210,7 @@ export function ServiceEnquiryForm({
       </div>
 
       <div role="status" aria-live="polite">
-        {readyUrls && (
+        {readyUrls && !submissionCleared && (
           <div className="flex gap-3 rounded-plaque border border-success/40 bg-success/10 p-4">
             <CircleCheck
               aria-hidden="true"
@@ -213,20 +219,20 @@ export function ServiceEnquiryForm({
             <div className="flex flex-col gap-1 text-sm">
               <p className="font-medium text-white">{copy.ready.title}</p>
               <p className="text-fog">{copy.ready.body}</p>
-              {submissionCleared && (
-                <p className="text-success">{draft.submissionCleared}</p>
-              )}
               <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
                 <a
                   href={readyUrls.whatsapp}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(event) => {
-                    if (submissionStartedRef.current) return;
-                    event.preventDefault();
-                    if (openWhatsApp(readyUrls.whatsapp)) {
-                      submissionStartedRef.current = true;
-                      if (reset()) setSubmissionCleared(true);
+                    if (isSubmitting) {
+                      event.preventDefault();
+                      return;
+                    }
+                    const opened = openWhatsApp(readyUrls.whatsapp);
+                    if (opened) {
+                      event.preventDefault();
+                      setIsSubmitting(true);
                     }
                   }}
                   className="inline-flex min-h-11 items-center self-start font-medium text-gold underline underline-offset-4"
@@ -251,8 +257,14 @@ export function ServiceEnquiryForm({
                   <span className="sr-only"> {copy.a11y.opensInNewTab}</span>
                 </a>
               </div>
+              <DraftSubmissionConfirmation copy={draft} onConfirm={confirmSubmission} />
             </div>
           </div>
+        )}
+        {submissionCleared && (
+          <p className="rounded-plaque border border-success/35 bg-success/[0.06] p-4 text-sm text-success">
+            {draft.submissionCleared}
+          </p>
         )}
       </div>
 

@@ -322,11 +322,14 @@ export const en = {
       clearTitle: "Clear this form?",
       clearBody:
         "This deletes only the saved information for this form from this browser. Other service drafts will remain unchanged.",
-      cancelClear: "Keep draft",
-      confirmClear: "Clear this form",
+      cancelClear: "Keep Draft",
+      confirmClear: "Clear This Form",
+      confirmSent: "I sent the enquiry",
+      confirmSentNote:
+        "After you send it in WhatsApp or your email app, confirm here to clear this service's saved draft.",
       cleared: "Form cleared successfully.",
       submissionCleared:
-        "Draft cleared after WhatsApp opened. Complete sending in WhatsApp; the enquiry has not been sent by this website.",
+        "Draft cleared after you confirmed sending. This website cannot verify messages sent in another app.",
     },
     message: {
       heading: "New enquiry: {service}",

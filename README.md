@@ -73,6 +73,7 @@ Locale-less paths are redirected to a supported locale based on the saved `NEXT_
 
 ## Routes
 
+<<<<<<< HEAD
 | Route | Page |
 | --- | --- |
 | `/en`, `/te` | Home |
@@ -80,11 +81,21 @@ Locale-less paths are redirected to a supported locale based on the saved `NEXT_
 | `/en/about`, `/te/about` | About the business and proprietor |
 | `/en/location`, `/te/location` | Office address, hours, and map |
 | `/en/contact`, `/te/contact` | Contact channels and enquiry form |
+=======
+| Route                          | Page                              |
+| ------------------------------ | --------------------------------- |
+| `/en`, `/te`                   | Home                              |
+| `/en/services`, `/te/services` | Travel and digital services       |
+| `/en/about`, `/te/about`       | About the business and proprietor |
+| `/en/location`, `/te/location` | Office address, hours, and map    |
+| `/en/contact`, `/te/contact`   | Contact channels and enquiry form |
+>>>>>>> f6247a7 (Fix UI and improve enquiry form)
 
 Unknown locale paths use the locale-aware fallback page.
 
 ## Scripts
 
+<<<<<<< HEAD
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Start the Next.js development server |
@@ -99,6 +110,22 @@ Unknown locale paths use the locale-aware fallback page.
 | `npm run check` | Run typecheck, lint, tests, and production build |
 | `npm run icons` | Generate provisional app icons |
 | `npm run test:browser` | Run the browser verification script |
+=======
+| Command                | Purpose                                          |
+| ---------------------- | ------------------------------------------------ |
+| `npm run dev`          | Start the Next.js development server             |
+| `npm run build`        | Create a production build                        |
+| `npm run start`        | Serve the production build                       |
+| `npm run lint`         | Run ESLint                                       |
+| `npm run typecheck`    | Generate Next.js types and run TypeScript checks |
+| `npm test`             | Run Vitest once                                  |
+| `npm run test:watch`   | Run Vitest in watch mode                         |
+| `npm run format`       | Format the workspace with Prettier               |
+| `npm run format:check` | Check formatting                                 |
+| `npm run check`        | Run typecheck, lint, tests, and production build |
+| `npm run icons`        | Generate provisional app icons                   |
+| `npm run test:browser` | Run the browser verification script              |
+>>>>>>> f6247a7 (Fix UI and improve enquiry form)
 
 For the normal code-quality pass:
 
@@ -162,7 +189,11 @@ Government-related services are application assistance only. Approval and proces
 
 ## Enquiry and Booking Behavior
 
+<<<<<<< HEAD
 Enquiries are handed to WhatsApp or an encoded mail compose link. The interface reports that an enquiry is ready for hand-off; it does not claim that a message or booking was sent until the visitor completes the action in the external app.
+=======
+Enquiries are handed to WhatsApp or an encoded mail compose link. The interface reports that an enquiry is ready for hand-off; it does not claim that a message or booking was sent until the visitor completes the action in the external app. Drafts remain saved after the app opens and are cleared only after the visitor confirms sending or explicitly clears that service's form.
+>>>>>>> f6247a7 (Fix UI and improve enquiry form)
 
 The application does not currently include a live enquiry API, database, authentication system, server-side booking system, or notification service. The related domain boundaries and future implementation paths are documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

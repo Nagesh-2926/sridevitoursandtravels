@@ -190,7 +190,7 @@ describe("EnquiryForm", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Nothing has been sent yet");
   });
 
-  it("accepts short required values and optional email, then clears only the submitted draft", async () => {
+  it("accepts short required values and optional email, retaining the draft until send confirmation", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue({} as Window);
     navigation.search = "service=passport";
     window.localStorage.setItem(
@@ -213,6 +213,17 @@ describe("EnquiryForm", () => {
     fireEvent.click(screen.getByRole("button", { name: en.contact.form.submit }));
 
     expect(open).toHaveBeenCalledOnce();
+    await waitFor(() =>
+      expect(
+        window.localStorage.getItem("sridevi:service-enquiry-draft:v1:passport"),
+      ).not.toBeNull(),
+    );
+    expect(window.localStorage.getItem("sridevi:service-enquiry-draft:v1:pan")).not.toBe(
+      null,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: en.enquiry.draft.confirmSent }),
+    );
     expect(window.localStorage.getItem("sridevi:service-enquiry-draft:v1:passport")).toBe(
       null,
     );
@@ -246,11 +257,28 @@ describe("EnquiryForm", () => {
     await waitFor(() => expect(screen.getByLabelText(/Your name/)).toHaveValue("Ravi"));
     expect(screen.getByLabelText(/Your requirement/)).toHaveValue("Passport renewal");
     fireEvent.click(screen.getByRole("button", { name: en.enquiry.draft.clearForm }));
+    const clearConfirmation = screen.getByRole("alertdialog", {
+      name: en.enquiry.draft.clearTitle,
+    });
+    expect(clearConfirmation.closest(".clear-form-overlay")?.parentElement).toBe(
+      document.body,
+    );
     fireEvent.click(
-      within(screen.getByRole("dialog", { name: en.enquiry.draft.clearTitle })).getByRole(
-        "button",
-        { name: en.enquiry.draft.confirmClear },
-      ),
+      within(clearConfirmation).getByRole("button", {
+        name: en.enquiry.draft.cancelClear,
+      }),
+    );
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByLabelText(/Your name/)).toHaveValue("Ravi");
+    expect(
+      window.localStorage.getItem("sridevi:service-enquiry-draft:v1:passport"),
+    ).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: en.enquiry.draft.clearForm }));
+    fireEvent.click(
+      within(
+        screen.getByRole("alertdialog", { name: en.enquiry.draft.clearTitle }),
+      ).getByRole("button", { name: en.enquiry.draft.confirmClear }),
     );
 
     expect(screen.getByLabelText(/Your name/)).toHaveValue("");

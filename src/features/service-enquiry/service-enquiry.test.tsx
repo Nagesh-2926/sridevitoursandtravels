@@ -465,10 +465,17 @@ describe("ServiceModal", () => {
     ).not.toBeNull();
   });
 
-  it("clears the submitted service draft only after WhatsApp opens", async () => {
+  it("keeps the draft after WhatsApp opens and clears only after send confirmation", async () => {
     const user = userEvent.setup();
     const open = vi.spyOn(window, "open").mockReturnValue({} as Window);
     renderWithModal(en, "passport");
+    window.localStorage.setItem(
+      "sridevi:service-enquiry-draft:v1:pan",
+      JSON.stringify({
+        values: { name: "Sita" },
+        lastActivityAt: Date.now(),
+      }),
+    );
     await user.click(screen.getByRole("link", { name: /Enquire about passport/ }));
     const panel = within(dialog());
     await waitFor(() => expect(panel.getByLabelText(/Your name/)).toBeEnabled());
@@ -482,9 +489,25 @@ describe("ServiceModal", () => {
     await user.click(panel.getByRole("button", { name: en.enquiry.submit }));
 
     expect(open).toHaveBeenCalledOnce();
+    await waitFor(() =>
+      expect(
+        window.localStorage.getItem("sridevi:service-enquiry-draft:v1:passport"),
+      ).not.toBeNull(),
+    );
+    expect(
+      panel.getByRole("button", { name: en.enquiry.draft.confirmSent }),
+    ).toBeInTheDocument();
+    expect(
+      window.localStorage.getItem("sridevi:service-enquiry-draft:v1:pan"),
+    ).not.toBeNull();
+
+    await user.click(panel.getByRole("button", { name: en.enquiry.draft.confirmSent }));
     expect(
       window.localStorage.getItem("sridevi:service-enquiry-draft:v1:passport"),
     ).toBeNull();
+    expect(
+      window.localStorage.getItem("sridevi:service-enquiry-draft:v1:pan"),
+    ).not.toBeNull();
     expect(panel.getByRole("status")).toHaveTextContent(
       en.enquiry.draft.submissionCleared,
     );

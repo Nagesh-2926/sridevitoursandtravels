@@ -269,7 +269,8 @@ describe("EnquiryForm ready state", () => {
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent(en.contact.form.ready.title);
     expect(status).toHaveTextContent(/not a booking/);
-    expect(status).not.toHaveTextContent(/confirmed|saved|stored/i);
+    expect(status).toHaveTextContent(en.enquiry.draft.confirmSentNote);
+    expect(status).not.toHaveTextContent(/sent successfully|enquiry sent/i);
     expect(
       within(status).getByRole("link", {
         name: en.contact.form.ready.fallback,

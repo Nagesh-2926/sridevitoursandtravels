@@ -2,7 +2,8 @@
 
 import { CircleCheck, Mail, MessageCircle } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea } from "@/components/ui/Form";
 import {
@@ -20,6 +21,7 @@ import {
   type EnquiryField,
 } from "@/features/enquiries/schema";
 import { kindForService, isServiceId } from "@/features/service-enquiry/schema";
+import { DraftSubmissionConfirmation } from "@/features/service-enquiry/DraftSubmissionConfirmation";
 import { useServiceDraft } from "@/features/service-enquiry/useServiceDraft";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { format } from "@/i18n/format";
@@ -127,8 +129,50 @@ function ContactEnquiryForm({
   const [submissionCleared, setSubmissionCleared] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const summaryRef = useRef<HTMLParagraphElement>(null);
-  const clearDialogRef = useRef<HTMLDialogElement>(null);
+  const clearFormButtonRef = useRef<HTMLButtonElement>(null);
+  const clearDialogRef = useRef<HTMLDivElement>(null);
   const submissionStartedRef = useRef(false);
+  const [clearDialogOpen, setClearDialogOpen] = useState(false);
+
+  const closeClearDialog = useCallback(() => {
+    setClearDialogOpen(false);
+    requestAnimationFrame(() =>
+      clearFormButtonRef.current?.focus({ preventScroll: true }),
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!clearDialogOpen) return;
+    const dialog = clearDialogRef.current;
+    if (!dialog) return;
+
+    const controls = () =>
+      Array.from(dialog.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));
+    controls()[0]?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeClearDialog();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const focusable = controls();
+      const first = focusable[0];
+      const last = focusable.at(-1);
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [clearDialogOpen, closeClearDialog]);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -163,9 +207,6 @@ function ContactEnquiryForm({
     if (opened) {
       opened.opener = null;
       setIsSubmitting(true);
-      if (reset()) setSubmissionCleared(true);
-    } else {
-      submissionStartedRef.current = false;
     }
     setReadyUrls({ whatsapp: url, ...emailLinks });
   }
@@ -181,12 +222,24 @@ function ContactEnquiryForm({
   }
 
   function confirmClear() {
-    clearDialogRef.current?.close();
+    closeClearDialog();
     if (reset()) {
       setErrors({});
       setReadyUrls(null);
       setClearNotice(draftCopy.cleared);
       setSubmissionCleared(false);
+      submissionStartedRef.current = false;
+      setIsSubmitting(false);
+    } else {
+      setClearNotice(draftCopy.storageError);
+    }
+  }
+
+  function confirmSubmission() {
+    if (reset()) {
+      setErrors({});
+      setClearNotice(null);
+      setSubmissionCleared(true);
       submissionStartedRef.current = false;
       setIsSubmitting(false);
     } else {
@@ -241,9 +294,10 @@ function ContactEnquiryForm({
             )}
           </div>
           <button
+            ref={clearFormButtonRef}
             type="button"
             disabled={!ready}
-            onClick={() => clearDialogRef.current?.showModal()}
+            onClick={() => setClearDialogOpen(true)}
             className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-white/20 px-4 text-xs font-semibold text-white/85 transition-colors hover:border-gold/60 hover:text-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50"
           >
             {draftCopy.clearForm}
@@ -353,7 +407,7 @@ function ContactEnquiryForm({
           <Button
             type="submit"
             size="lg"
-            disabled={!ready || isSubmitting}
+            disabled={!ready || isSubmitting || readyUrls !== null}
             icon={
               <MessageCircle aria-hidden="true" className="size-4" strokeWidth={1.5} />
             }
@@ -366,7 +420,7 @@ function ContactEnquiryForm({
         </div>
 
         <div role="status" aria-live="polite">
-          {readyUrls && (
+          {readyUrls && !submissionCleared && (
             <div className="flex gap-3 rounded-plaque border border-success/35 bg-success/[0.06] p-4">
               <CircleCheck
                 aria-hidden="true"
@@ -400,38 +454,65 @@ function ContactEnquiryForm({
                     {copy.ready.gmailCompose}
                   </a>
                 </div>
+                <DraftSubmissionConfirmation
+                  copy={draftCopy}
+                  onConfirm={confirmSubmission}
+                />
               </div>
             </div>
+          )}
+          {submissionCleared && (
+            <p className="rounded-plaque border border-success/35 bg-success/[0.06] p-4 text-sm text-success">
+              {draftCopy.submissionCleared}
+            </p>
           )}
         </div>
       </form>
 
-      <dialog
-        ref={clearDialogRef}
-        aria-labelledby="contact-clear-form-title"
-        className="service-clear-dialog w-[min(calc(100%-2rem),28rem)] rounded-2xl p-6"
-      >
-        <h3 id="contact-clear-form-title" className="font-display text-xl text-white">
-          {draftCopy.clearTitle}
-        </h3>
-        <p className="mt-3 text-sm leading-6 text-mist">{draftCopy.clearBody}</p>
-        <div className="mt-6 flex flex-wrap justify-end gap-3">
-          <button
-            type="button"
-            onClick={() => clearDialogRef.current?.close()}
-            className="min-h-11 rounded-full border border-white/20 px-4 text-sm font-medium text-white/85 transition-colors hover:border-white/40"
-          >
-            {draftCopy.cancelClear}
-          </button>
-          <button
-            type="button"
-            onClick={confirmClear}
-            className="min-h-11 rounded-full border border-gold/50 bg-gold/10 px-4 text-sm font-semibold text-gold transition-colors hover:bg-gold/20"
-          >
-            {draftCopy.confirmClear}
-          </button>
-        </div>
-      </dialog>
+      {clearDialogOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="clear-form-overlay">
+            <div
+              ref={clearDialogRef}
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="contact-clear-form-title"
+              aria-describedby="contact-clear-form-description"
+              className="clear-form-modal"
+            >
+              <h3
+                id="contact-clear-form-title"
+                className="font-display text-xl text-white"
+              >
+                {draftCopy.clearTitle}
+              </h3>
+              <p
+                id="contact-clear-form-description"
+                className="mt-3 text-sm leading-6 text-mist"
+              >
+                {draftCopy.clearBody}
+              </p>
+              <div className="mt-6 flex flex-wrap justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={closeClearDialog}
+                  className="min-h-11 rounded-full border border-white/20 px-4 text-sm font-medium text-white/85 transition-colors hover:border-white/40"
+                >
+                  {draftCopy.cancelClear}
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmClear}
+                  className="min-h-11 rounded-full border border-gold/50 bg-gold/10 px-4 text-sm font-semibold text-gold transition-colors hover:bg-gold/20"
+                >
+                  {draftCopy.confirmClear}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
